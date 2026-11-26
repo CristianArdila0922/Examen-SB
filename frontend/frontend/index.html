@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Gestión & Ventas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- HEADER / NAVBAR -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <span class="brand-logo">S2</span>
+      <span class="brand-name">Gestión Comercial</span>
+    </div>
+
+    <div class="nav-tools">
+      <div class="mode-toggle">
+        <span id="modeStatus" class="badge badge-demo">Modo Simulador</span>
+        <button id="btnToggleMode" type="button" class="btn btn-secondary btn-sm">Cambiar a API Real</button>
+      </div>
+      <div class="user-pill" id="userPill">
+        <span class="user-dot"></span>
+        <span id="userStatusText">No autenticado</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <nav class="nav-menu">
+        <button type="button" class="nav-item active" data-tab="tab-auth">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Autenticación
+        </button>
+        <button type="button" class="nav-item" data-tab="tab-productos">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Productos
+        </button>
+        <button type="button" class="nav-item" data-tab="tab-ventas">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          Ventas
+        </button>
+      </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+
+      <!-- SECCIÓN: AUTENTICACIÓN -->
+      <section id="tab-auth" class="tab-content active">
+        <div class="page-header">
+          <h2>Autenticación de Usuario</h2>
+          <p>Obtenga el token JWT consultando <code>POST /auth/login</code></p>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3 class="panel-title">Iniciar Sesión</h3>
+            <form id="loginForm" novalidate>
+              <div class="form-field">
+                <label for="loginUser">Usuario</label>
+                <input type="text" id="loginUser" value="admin" required class="input-text" autocomplete="username">
+              </div>
+              <div class="form-field">
+                <label for="loginPass">Contraseña</label>
+                <input type="password" id="loginPass" value="1234" required class="input-text" autocomplete="current-password">
+              </div>
+              <button type="submit" class="btn btn-primary">Ingresar al Sistema</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">Estado del Token JWT</h3>
+            <div class="form-field">
+              <label for="tokenDisplay">Token Activo en Sesión</label>
+              <textarea id="tokenDisplay" class="input-textarea" readonly placeholder="No hay un token activo..."></textarea>
+            </div>
+            <div class="btn-group">
+              <button id="btnCopyToken" type="button" class="btn btn-secondary btn-sm">Copiar Token</button>
+              <button id="btnClearToken" type="button" class="btn btn-danger btn-sm">Cerrar Sesión / Limpiar Token</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Configuración del Servidor</h3>
+          <div class="form-field">
+            <label for="apiUrlInput">URL base de la API (modo API Real)</label>
+            <div class="inline-field">
+              <input type="url" id="apiUrlInput" class="input-text" placeholder="http://localhost:8080">
+              <button id="btnSaveApiUrl" type="button" class="btn btn-secondary">Guardar URL</button>
+              <button id="btnPing" type="button" class="btn btn-secondary">Probar conexión</button>
+            </div>
+          </div>
+          <p class="hint">Recuerde habilitar CORS en Spring Boot para el origen desde donde abre esta página.</p>
+        </div>
+      </section>
+
+      <!-- SECCIÓN: PRODUCTOS -->
+      <section id="tab-productos" class="tab-content">
+        <div class="page-header flex-between">
+          <div>
+            <h2>Inventario de Productos</h2>
+            <p>Gestión completa vía <code>/api/producto</code></p>
+          </div>
+          <button id="btnRefreshProductos" type="button" class="btn btn-secondary">Actualizar Lista</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat"><span class="stat-label">Productos</span><span class="stat-value" id="statProductos">0</span></div>
+          <div class="stat"><span class="stat-label">Unidades en stock</span><span class="stat-value" id="statStock">0</span></div>
+          <div class="stat"><span class="stat-label">Valor del inventario (venta)</span><span class="stat-value" id="statValor">$0</span></div>
+        </div>
+
+        <div class="grid-3-1">
+          <!-- Tabla de Productos -->
+          <div class="panel">
+            <div class="table-toolbar">
+              <input type="search" id="prodSearch" class="input-text" placeholder="Buscar por nombre o marca...">
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Marca</th>
+                    <th>P. Compra</th>
+                    <th>P. Venta</th>
+                    <th>Stock</th>
+                    <th class="text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="productosTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Formulario de Producto -->
+          <div class="panel">
+            <h3 class="panel-title" id="prodFormTitle">Nuevo Producto</h3>
+            <form id="productoForm" novalidate>
+              <input type="hidden" id="prodId">
+
+              <div class="form-field">
+                <label for="prodNombre">Nombre del Producto</label>
+                <input type="text" id="prodNombre" required class="input-text" placeholder="Ej: Computadora HP" maxlength="120">
+              </div>
+
+              <div class="form-field">
+                <label for="prodMarca">Marca</label>
+                <input type="text" id="prodMarca" required class="input-text" placeholder="Ej: HP" maxlength="80">
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="prodStock">Stock</label>
+                  <input type="number" id="prodStock" required min="0" step="1" class="input-text" placeholder="10">
+                </div>
+                <div class="form-field">
+                  <label for="prodPrecioCompra">P. Compra ($)</label>
+                  <input type="number" step="0.01" min="0" id="prodPrecioCompra" required class="input-text" placeholder="800000">
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="prodPrecioVenta">P. Venta ($)</label>
+                <input type="number" step="0.01" min="0" id="prodPrecioVenta" required class="input-text" placeholder="1200000">
+              </div>
+
+              <div class="btn-group">
+                <button type="submit" id="btnGuardarProducto" class="btn btn-primary">Guardar</button>
+                <button type="button" id="btnResetProducto" class="btn btn-secondary">Limpiar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN: VENTAS -->
+      <section id="tab-ventas" class="tab-content">
+        <div class="page-header flex-between">
+          <div>
+            <h2>Registro & Historial de Ventas</h2>
+            <p>Operaciones vía <code>/api/venta</code></p>
+          </div>
+          <button id="btnRefreshVentas" type="button" class="btn btn-secondary">Actualizar Lista</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat"><span class="stat-label">Ventas registradas</span><span class="stat-value" id="statVentas">0</span></div>
+          <div class="stat"><span class="stat-label">Total vendido</span><span class="stat-value" id="statTotalVentas">$0</span></div>
+          <div class="stat"><span class="stat-label">Ticket promedio</span><span class="stat-value" id="statPromedio">$0</span></div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Registrar Nueva Venta -->
+          <div class="panel">
+            <h3 class="panel-title">Nueva Venta</h3>
+            <form id="ventaForm" novalidate>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="ventaDoc">Documento Cliente</label>
+                  <input type="number" id="ventaDoc" required min="1" step="1" class="input-text" placeholder="1097105988">
+                </div>
+                <div class="form-field">
+                  <label for="ventaCliente">Nombre Cliente</label>
+                  <input type="text" id="ventaCliente" required class="input-text" placeholder="Joaquín Pérez" maxlength="120">
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="ventaTotal">Total Venta ($)</label>
+                <input type="number" step="0.01" min="0.01" id="ventaTotal" required class="input-text" placeholder="0.00">
+              </div>
+
+              <button type="submit" id="btnGuardarVenta" class="btn btn-primary btn-block">Registrar Venta</button>
+            </form>
+          </div>
+
+          <!-- Historial de Ventas -->
+          <div class="panel">
+            <h3 class="panel-title">Historial de Ventas</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Documento</th>
+                    <th>Cliente</th>
+                    <th class="text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="ventasTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL DE MONITOREO HTTP / LOGS -->
+      <section class="panel console-panel">
+        <div class="panel-header flex-between">
+          <span class="console-title">Consola de Peticiones HTTP</span>
+          <button id="btnClearConsole" type="button" class="btn btn-secondary btn-sm">Limpiar</button>
+        </div>
+        <pre id="consoleLog" class="console-output">// Sistema listo...</pre>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
